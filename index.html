@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>SEMS+ Saronno</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden}
+  body{
+    background:linear-gradient(160deg,#050d1a,#0a1628);
+    font-family:'Segoe UI',sans-serif;
+    color:#e2e8f0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+    padding:10px;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.2}}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+
+  .widget{
+    width:100%;
+    max-width:380px;
+    animation:fadeIn 0.5s both;
+  }
+
+  /* HEADER */
+  .header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:12px;
+  }
+  .header-left{display:flex;align-items:center;gap:8px}
+  .sun{font-size:22px;animation:float 3s ease-in-out infinite}
+  .title{font-size:15px;font-weight:800;color:#fbbf24;letter-spacing:-0.3px}
+  .subtitle{font-size:10px;color:#334155;margin-top:1px}
+  .status{display:flex;align-items:center;gap:5px}
+  .dot{width:7px;height:7px;border-radius:50%;animation:pulse 1.5s infinite}
+  .status-text{font-size:10px;font-weight:700}
+
+  /* MAIN POWER */
+  .power-box{
+    background:linear-gradient(160deg,#0c1a2e,#091527);
+    border:1px solid #112240;
+    border-radius:16px;
+    padding:16px;
+    margin-bottom:10px;
+    text-align:center;
+    position:relative;
+    overflow:hidden;
+  }
+  .power-box::before{
+    content:'';
+    position:absolute;
+    top:-30px;left:50%;transform:translateX(-50%);
+    width:120px;height:120px;
+    background:radial-gradient(circle,rgba(251,191,36,0.08),transparent 70%);
+    pointer-events:none;
+  }
+  .power-label{font-size:10px;color:#334155;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:6px}
+  .power-value{font-size:42px;font-weight:800;font-family:monospace;line-height:1;margin-bottom:4px}
+  .power-unit{font-size:14px;color:#94a3b8;font-family:monospace}
+  .power-bar-wrap{background:#0a1628;border-radius:4px;height:5px;margin:10px 0 8px;overflow:hidden}
+  .power-bar{height:100%;border-radius:4px;transition:width 1s ease;background:linear-gradient(90deg,#b45309,#fde68a)}
+  .power-badge{display:inline-block;border-radius:20px;padding:3px 12px;font-size:10px;font-weight:700;border:1px solid}
+
+  /* GRID */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .stat{
+    background:linear-gradient(160deg,#0c1a2e,#091527);
+    border:1px solid #112240;
+    border-radius:12px;
+    padding:12px;
+  }
+  .stat-icon{font-size:14px;margin-bottom:4px}
+  .stat-label{font-size:9px;color:#334155;letter-spacing:0.06em;margin-bottom:3px;text-transform:uppercase}
+  .stat-value{font-size:17px;font-weight:800;font-family:monospace;line-height:1.1}
+  .stat-sub{font-size:9px;color:#1e3a5f;margin-top:2px}
+
+  /* FOOTER */
+  .footer{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:8px 12px;
+    background:linear-gradient(160deg,#0c1a2e,#091527);
+    border:1px solid #112240;
+    border-radius:10px;
+  }
+  .footer-item{text-align:center}
+  .footer-label{font-size:9px;color:#1e3a5f;text-transform:uppercase;letter-spacing:0.06em}
+  .footer-value{font-size:12px;font-weight:700;font-family:monospace;color:#64748b;margin-top:1px}
+
+  /* UPDATE BAR */
+  .update-row{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:0 2px}
+  .update-time{font-size:9px;color:#1e3a5f;font-family:monospace}
+  .update-bar-wrap{flex:1;margin:0 8px;height:2px;background:#0f2040;border-radius:2px;overflow:hidden}
+  .update-bar{height:100%;background:#fbbf24;opacity:0.4;border-radius:2px;transition:width 1s linear}
+
+  /* LOADING */
+  .loading{text-align:center;padding:40px 20px}
+  .spinner{width:40px;height:40px;border:3px solid #112240;border-top:3px solid #fbbf24;border-radius:50%;animation:spin 0.7s linear infinite;margin:0 auto 16px}
+  .loading-text{color:#fbbf24;font-size:14px;font-weight:700;margin-bottom:4px}
+  .loading-sub{color:#334155;font-size:11px}
+
+  /* ERROR */
+  .error-box{text-align:center;padding:30px 20px}
+  .error-icon{font-size:36px;margin-bottom:12px}
+  .error-title{color:#f87171;font-size:14px;font-weight:700;margin-bottom:6px}
+  .error-msg{color:#334155;font-size:11px;line-height:1.5;margin-bottom:16px}
+  .retry-btn{background:linear-gradient(135deg,#b45309,#fbbf24);border:none;border-radius:10px;padding:10px 24px;color:#050d1a;font-weight:800;font-size:13px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="widget" id="widget">
+  <div class="loading">
+    <div class="spinner"></div>
+    <div class="loading-text">Connessione…</div>
+    <div class="loading-sub">Recupero dati · Saronno</div>
+  </div>
+</div>
+
+<script>
+// ─── MD5 ─────────────────────────────────────────────────────────
+function md5(str){function safeAdd(x,y){var lsw=(x&0xFFFF)+(y&0xFFFF);return(((x>>16)+(y>>16)+(lsw>>16))<<16)|(lsw&0xFFFF)}function bitRotateLeft(num,cnt){return(num<<cnt)|(num>>>(32-cnt))}function md5cmn(q,a,b,x,s,t){return safeAdd(bitRotateLeft(safeAdd(safeAdd(a,q),safeAdd(x,t)),s),b)}function md5ff(a,b,c,d,x,s,t){return md5cmn((b&c)|(~b&d),a,b,x,s,t)}function md5gg(a,b,c,d,x,s,t){return md5cmn((b&d)|(c&~d),a,b,x,s,t)}function md5hh(a,b,c,d,x,s,t){return md5cmn(b^c^d,a,b,x,s,t)}function md5ii(a,b,c,d,x,s,t){return md5cmn(c^(b|~d),a,b,x,s,t)}function strToLE(s){var o=new Array(s.length>>2).fill(0);for(var i=0;i<s.length*8;i+=8)o[i>>5]|=(s.charCodeAt(i/8)&0xFF)<<(i%32);return o}function binToHex(b){var h='0123456789abcdef',o='';for(var i=0;i<b.length*4;i++)o+=h.charAt((b[i>>2]>>((i%4)*8+4))&0xF)+h.charAt((b[i>>2]>>((i%4)*8))&0xF);return o}function core(x,len){x[len>>5]|=0x80<<(len%32);x[(((len+64)>>>9)<<4)+14]=len;var a=1732584193,b=-271733879,c=-1732584194,d=271733878;for(var i=0;i<x.length;i+=16){var oa=a,ob=b,oc=c,od=d;a=md5ff(a,b,c,d,x[i+0],7,-680876936);d=md5ff(d,a,b,c,x[i+1],12,-389564586);c=md5ff(c,d,a,b,x[i+2],17,606105819);b=md5ff(b,c,d,a,x[i+3],22,-1044525330);a=md5ff(a,b,c,d,x[i+4],7,-176418897);d=md5ff(d,a,b,c,x[i+5],12,1200080426);c=md5ff(c,d,a,b,x[i+6],17,-1473231341);b=md5ff(b,c,d,a,x[i+7],22,-45705983);a=md5ff(a,b,c,d,x[i+8],7,1770035416);d=md5ff(d,a,b,c,x[i+9],12,-1958414417);c=md5ff(c,d,a,b,x[i+10],17,-42063);b=md5ff(b,c,d,a,x[i+11],22,-1990404162);a=md5ff(a,b,c,d,x[i+12],7,1804603682);d=md5ff(d,a,b,c,x[i+13],12,-40341101);c=md5ff(c,d,a,b,x[i+14],17,-1502002290);b=md5ff(b,c,d,a,x[i+15],22,1236535329);a=md5gg(a,b,c,d,x[i+1],5,-165796510);d=md5gg(d,a,b,c,x[i+6],9,-1069501632);c=md5gg(c,d,a,b,x[i+11],14,643717713);b=md5gg(b,c,d,a,x[i+0],20,-373897302);a=md5gg(a,b,c,d,x[i+5],5,-701558691);d=md5gg(d,a,b,c,x[i+10],9,38016083);c=md5gg(c,d,a,b,x[i+15],14,-660478335);b=md5gg(b,c,d,a,x[i+4],20,-405537848);a=md5gg(a,b,c,d,x[i+9],5,568446438);d=md5gg(d,a,b,c,x[i+14],9,-1019803690);c=md5gg(c,d,a,b,x[i+3],14,-187363961);b=md5gg(b,c,d,a,x[i+8],20,1163531501);a=md5gg(a,b,c,d,x[i+13],5,-1444681467);d=md5gg(d,a,b,c,x[i+2],9,-51403784);c=md5gg(c,d,a,b,x[i+7],14,1735328473);b=md5gg(b,c,d,a,x[i+12],20,-1926607734);a=md5hh(a,b,c,d,x[i+5],4,-378558);d=md5hh(d,a,b,c,x[i+8],11,-2022574463);c=md5hh(c,d,a,b,x[i+11],16,1839030562);b=md5hh(b,c,d,a,x[i+14],23,-35309556);a=md5hh(a,b,c,d,x[i+1],4,-1530992060);d=md5hh(d,a,b,c,x[i+4],11,1272893353);c=md5hh(c,d,a,b,x[i+7],16,-155497632);b=md5hh(b,c,d,a,x[i+10],23,-1094730640);a=md5hh(a,b,c,d,x[i+13],4,681279174);d=md5hh(d,a,b,c,x[i+0],11,-358537222);c=md5hh(c,d,a,b,x[i+3],16,-722521979);b=md5hh(b,c,d,a,x[i+6],23,76029189);a=md5hh(a,b,c,d,x[i+9],4,-640364487);d=md5hh(d,a,b,c,x[i+12],11,-421815835);c=md5hh(c,d,a,b,x[i+15],16,530742520);b=md5hh(b,c,d,a,x[i+2],23,-995338651);a=md5ii(a,b,c,d,x[i+0],6,-198630844);d=md5ii(d,a,b,c,x[i+7],10,1126891415);c=md5ii(c,d,a,b,x[i+14],15,-1416354905);b=md5ii(b,c,d,a,x[i+5],21,-57434055);a=md5ii(a,b,c,d,x[i+12],6,1700485571);d=md5ii(d,a,b,c,x[i+3],10,-1894986606);c=md5ii(c,d,a,b,x[i+10],15,-1051523);b=md5ii(b,c,d,a,x[i+1],21,-2054922799);a=md5ii(a,b,c,d,x[i+8],6,1873313359);d=md5ii(d,a,b,c,x[i+15],10,-30611744);c=md5ii(c,d,a,b,x[i+6],15,-1560198380);b=md5ii(b,c,d,a,x[i+13],21,1309151649);a=md5ii(a,b,c,d,x[i+4],6,-145523070);d=md5ii(d,a,b,c,x[i+11],10,-1120210379);c=md5ii(c,d,a,b,x[i+2],15,718787259);b=md5ii(b,c,d,a,x[i+9],21,-343485551);a=safeAdd(a,oa);b=safeAdd(b,ob);c=safeAdd(c,oc);d=safeAdd(d,od)}return[a,b,c,d]}var enc=unescape(encodeURIComponent(str));return binToHex(core(strToLE(enc),enc.length*8))}
+
+// ─── CONFIG ──────────────────────────────────────────────────────
+const SEMS  = "https://www.semsportal.com";
+const BTOK  = {version:"v2.1.0",client:"ios",language:"en"};
+const PLANT = "b9d77ae8-dc0c-4529-b4b0-a8dc9acd8895";
+const EMAIL = "a502502@gmail.com";
+const PWD   = "1Sbastart.";
+const PROXIES = [
+  u=>`https://corsproxy.io/?url=${encodeURIComponent(u)}`,
+  u=>`https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+  u=>`https://proxy.cors.sh/${u}`,
+];
+
+// ─── FETCH CON PROXY ─────────────────────────────────────────────
+async function proxyFetch(url,opts){
+  for(const p of PROXIES){
+    try{
+      const r=await fetch(p(url),{...opts,signal:AbortSignal.timeout(8000)});
+      if(r.ok)return r;
+    }catch(e){}
+  }
+  throw new Error("Nessun proxy disponibile");
+}
+
+// ─── API ─────────────────────────────────────────────────────────
+let session=null;
+
+async function login(){
+  const r=await proxyFetch(`${SEMS}/api/v1/Common/CrossLogin`,{
+    method:"POST",
+    headers:{"Content-Type":"application/json","Token":JSON.stringify(BTOK)},
+    body:JSON.stringify({account:EMAIL,pwd:md5(PWD)})
+  });
+  const d=await r.json();
+  if(d.hasError||d.code!==0)throw new Error(d.msg||"Login fallito");
+  session={uid:d.data.uid,token:d.data.token,timestamp:d.data.timestamp,api:d.api||`${SEMS}/api/`};
+}
+
+async function getData(){
+  if(!session)await login();
+  const t=JSON.stringify({...BTOK,timestamp:String(session.timestamp),uid:session.uid,token:session.token});
+  const r=await proxyFetch(`${session.api}v1/PowerStation/GetMonitorDetailByPowerstationId`,{
+    method:"POST",
+    headers:{"Content-Type":"application/json","Token":t},
+    body:JSON.stringify({powerStationId:PLANT})
+  });
+  const d=await r.json();
+  if(d.hasError){session=null;throw new Error(d.msg);}
+  return d.data;
+}
+
+// ─── STATE ───────────────────────────────────────────────────────
+let countdown=30, cdTimer=null, refreshTimer=null;
+
+// ─── RENDER ──────────────────────────────────────────────────────
+function render(data){
+  const inv = data.inverter?.[0]?.d || {};
+  const kpi = data.kpi || {};
+  const isOnline = (data.inverter?.[0]?.status ?? -1) === 1;
+  const powerKW  = parseFloat(inv.pac || kpi.pac || 0) / 1000;
+  const powerW   = powerKW * 1000;
+  const todayKwh = parseFloat(kpi.today_energy ?? inv.e_day ?? 0);
+  const totalKwh = parseFloat(kpi.total_power  ?? inv.e_total ?? 0);
+  const co2      = (todayKwh * 0.233).toFixed(2);
+  const revenue  = (todayKwh * 0.20).toFixed(2);
+  const pct      = Math.min(powerKW/6,1)*100;
+  const totalStr = totalKwh>=1000?`${(totalKwh/1000).toFixed(1)}MWh`:`${totalKwh.toFixed(0)}kWh`;
+  const powerColor = pct>75?"#f97316":pct>40?"#fbbf24":"#fde68a";
+  const statusColor = isOnline?"#22c55e":"#ef4444";
+  const now = new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"});
+
+  document.getElementById('widget').innerHTML=`
+  <div style="animation:fadeIn 0.4s both">
+
+    <!-- HEADER -->
+    <div class="header">
+      <div class="header-left">
+        <span class="sun">☀️</span>
+        <div>
+          <div class="title">Saronno</div>
+          <div class="subtitle">GW6000-EH · 6kW</div>
+        </div>
+      </div>
+      <div class="status">
+        <span class="dot" style="background:${statusColor}"></span>
+        <span class="status-text" style="color:${statusColor}">${isOnline?"LIVE":"OFFLINE"}</span>
+      </div>
+    </div>
+
+    <!-- POTENZA -->
+    <div class="power-box">
+      <div class="power-label">⚡ Potenza Istantanea</div>
+      <div class="power-value" style="color:${powerColor}">
+        ${powerW>=1000?powerKW.toFixed(2):powerW.toFixed(0)}
+        <span class="power-unit">${powerW>=1000?"kW":"W"}</span>
+      </div>
+      <div class="power-bar-wrap">
+        <div class="power-bar" style="width:${pct}%"></div>
+      </div>
+      <div class="power-badge" style="${powerKW>0?"background:rgba(34,197,94,0.08);border-color:rgba(34,197,94,0.25);color:#4ade80":"background:rgba(100,116,139,0.08);border-color:rgba(100,116,139,0.2);color:#475569"}">
+        ${powerKW>0?"In produzione":"Stand-by"}
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="grid">
+      <div class="stat">
+        <div class="stat-icon">☀️</div>
+        <div class="stat-label">Oggi</div>
+        <div class="stat-value" style="color:#fbbf24">${todayKwh.toFixed(2)}</div>
+        <div class="stat-sub">kWh</div>
+      </div>
+      <div class="stat">
+        <div class="stat-icon">📊</div>
+        <div class="stat-label">Totale</div>
+        <div class="stat-value" style="color:#60a5fa">${totalStr}</div>
+        <div class="stat-sub">dal 2022</div>
+      </div>
+      <div class="stat">
+        <div class="stat-icon">🌿</div>
+        <div class="stat-label">CO₂ oggi</div>
+        <div class="stat-value" style="color:#34d399">${co2}</div>
+        <div class="stat-sub">kg risparmiati</div>
+      </div>
+      <div class="stat">
+        <div class="stat-icon">💶</div>
+        <div class="stat-label">Ricavi oggi</div>
+        <div class="stat-value" style="color:#a78bfa">€${revenue}</div>
+        <div class="stat-sub">@ €0.20/kWh</div>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="footer">
+      <div class="footer-item">
+        <div class="footer-label">Garanzia</div>
+        <div class="footer-value">09/2027</div>
+      </div>
+      <div class="footer-item">
+        <div class="footer-label">S/N</div>
+        <div class="footer-value">96000EHU</div>
+      </div>
+      <div class="footer-item">
+        <div class="footer-label">Potenza</div>
+        <div class="footer-value">6 kW</div>
+      </div>
+    </div>
+
+    <!-- UPDATE BAR -->
+    <div class="update-row">
+      <span class="update-time">⏱ ${now}</span>
+      <div class="update-bar-wrap">
+        <div class="update-bar" id="ubar" style="width:${(countdown/30)*100}%"></div>
+      </div>
+      <span class="update-time">${countdown}s</span>
+    </div>
+
+  </div>`;
+}
+
+function renderError(msg){
+  document.getElementById('widget').innerHTML=`
+  <div class="error-box">
+    <div class="error-icon">⚠️</div>
+    <div class="error-title">Errore di connessione</div>
+    <div class="error-msg">${msg}<br><br>Riprovo automaticamente…</div>
+    <button class="retry-btn" onclick="start()">↺ Riprova ora</button>
+  </div>`;
+}
+
+// ─── LOGIC ───────────────────────────────────────────────────────
+async function refresh(){
+  try{
+    const data=await getData();
+    render(data);
+    countdown=30;
+    clearInterval(cdTimer);
+    cdTimer=setInterval(()=>{
+      countdown=Math.max(0,countdown-1);
+      const bar=document.getElementById('ubar');
+      if(bar)bar.style.width=`${(countdown/30)*100}%`;
+      const spans=document.querySelectorAll('.update-time');
+      if(spans[1])spans[1].textContent=countdown+'s';
+    },1000);
+  }catch(e){
+    renderError(e.message);
+  }
+}
+
+async function start(){
+  document.getElementById('widget').innerHTML=`
+    <div class="loading">
+      <div class="spinner"></div>
+      <div class="loading-text">Connessione…</div>
+      <div class="loading-sub">Recupero dati · Saronno</div>
+    </div>`;
+  await refresh();
+  clearInterval(refreshTimer);
+  refreshTimer=setInterval(refresh,30000);
+}
+
+start();
+</script>
+</body>
+</html>
