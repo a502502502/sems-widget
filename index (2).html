@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>SEMS+ Saronno</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden}
+  body{background:linear-gradient(160deg,#050d1a,#0a1628);font-family:'Segoe UI',sans-serif;color:#e2e8f0;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:10px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.2}}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  .widget{width:100%;max-width:380px}
+  .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .header-left{display:flex;align-items:center;gap:8px}
+  .sun{font-size:22px;animation:float 3s ease-in-out infinite}
+  .title{font-size:15px;font-weight:800;color:#fbbf24}
+  .subtitle{font-size:10px;color:#334155;margin-top:1px}
+  .dot{width:7px;height:7px;border-radius:50%;animation:pulse 1.5s infinite;display:inline-block}
+  .status-text{font-size:10px;font-weight:700}
+  .power-box{background:linear-gradient(160deg,#0c1a2e,#091527);border:1px solid #112240;border-radius:16px;padding:16px;margin-bottom:10px;text-align:center;position:relative;overflow:hidden}
+  .power-box::before{content:'';position:absolute;top:-30px;left:50%;transform:translateX(-50%);width:120px;height:120px;background:radial-gradient(circle,rgba(251,191,36,0.08),transparent 70%);pointer-events:none}
+  .power-label{font-size:10px;color:#334155;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:6px}
+  .power-value{font-size:42px;font-weight:800;font-family:monospace;line-height:1;margin-bottom:4px}
+  .power-unit{font-size:14px;color:#94a3b8}
+  .power-bar-wrap{background:#0a1628;border-radius:4px;height:5px;margin:10px 0 8px;overflow:hidden}
+  .power-bar{height:100%;border-radius:4px;transition:width 1s;background:linear-gradient(90deg,#b45309,#fde68a)}
+  .power-badge{display:inline-block;border-radius:20px;padding:3px 12px;font-size:10px;font-weight:700;border:1px solid}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .stat{background:linear-gradient(160deg,#0c1a2e,#091527);border:1px solid #112240;border-radius:12px;padding:12px}
+  .stat-icon{font-size:14px;margin-bottom:4px}
+  .stat-label{font-size:9px;color:#334155;letter-spacing:0.06em;margin-bottom:3px;text-transform:uppercase}
+  .stat-value{font-size:17px;font-weight:800;font-family:monospace;line-height:1.1}
+  .stat-sub{font-size:9px;color:#1e3a5f;margin-top:2px}
+  .footer{display:flex;justify-content:space-between;padding:8px 12px;background:linear-gradient(160deg,#0c1a2e,#091527);border:1px solid #112240;border-radius:10px}
+  .footer-item{text-align:center}
+  .footer-label{font-size:9px;color:#1e3a5f;text-transform:uppercase}
+  .footer-value{font-size:12px;font-weight:700;font-family:monospace;color:#64748b;margin-top:1px}
+  .update-row{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:0 2px}
+  .update-time{font-size:9px;color:#1e3a5f;font-family:monospace}
+  .update-bar-wrap{flex:1;margin:0 8px;height:2px;background:#0f2040;border-radius:2px;overflow:hidden}
+  .update-bar{height:100%;background:#fbbf24;opacity:0.4;border-radius:2px;transition:width 1s linear}
+  .spinner{width:40px;height:40px;border:3px solid #112240;border-top:3px solid #fbbf24;border-radius:50%;animation:spin 0.7s linear infinite;margin:0 auto 16px}
+  .loading{text-align:center;padding:40px 20px}
+  .retry-btn{background:linear-gradient(135deg,#b45309,#fbbf24);border:none;border-radius:10px;padding:10px 24px;color:#050d1a;font-weight:800;font-size:13px;cursor:pointer;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="widget" id="widget">
+  <div class="loading">
+    <div class="spinner"></div>
+    <div style="color:#fbbf24;font-size:14px;font-weight:700;margin-bottom:4px">Connessione…</div>
+    <div style="color:#334155;font-size:11px">Recupero dati · Saronno</div>
+  </div>
+</div>
+
+<script>
+const PLANT_ID = "b9d77ae8-dc0c-4529-b4b0-a8dc9acd8895";
+
+// Proxy CORS multipli
+const PROXIES = [
+  u => `https://corsproxy.io/?url=${encodeURIComponent(u)}`,
+  u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+  u => `https://proxy.cors.sh/${u}`,
+  u => `https://thingproxy.freeboard.io/fetch/${u}`,
+];
+
+async function proxyFetch(url, opts={}){
+  for(const p of PROXIES){
+    try{
+      const r = await fetch(p(url), {...opts, signal: AbortSignal.timeout(9000)});
+      if(r.ok) return r;
+    }catch(e){ /* prova il prossimo */ }
+  }
+  throw new Error("Nessun proxy disponibile. Controlla la connessione.");
+}
+
+// Legge la pagina pubblica e cerca i dati nel JSON embedded
+async function fetchData(){
+  const pageUrl = `https://www.semsportal.com/powerstation/PowerStatusSnMin/${PLANT_ID}`;
+  const r = await proxyFetch(pageUrl, { headers:{"Accept":"text/html,application/xhtml+xml"} });
+  const html = await r.text();
+
+  // SEMS incorpora un oggetto JSON nella pagina — lo estraiamo
+  // Pattern 1: cerca blocco JSON con pac e today_energy
+  let m = html.match(/\{[^{}]*"pac"\s*:\s*\d+[^{}]*"today_energy"[^{}]*\}/s);
+  if(!m) m = html.match(/\{[^{}]*"today_energy"[^{}]*"pac"\s*:\s*\d+[^{}]*\}/s);
+
+  if(m){
+    try{
+      const obj = JSON.parse(m[0]);
+      return {
+        pac:    parseFloat(obj.pac   || 0),
+        today:  parseFloat(obj.today_energy || 0),
+        total:  parseFloat(obj.total_power  || 0),
+        online: true,
+        raw: false
+      };
+    }catch(e){}
+  }
+
+  // Pattern 2: estrai valori singoli dalla pagina HTML
+  const pac   = html.match(/["']pac["']\s*:\s*["']?(\d+(?:\.\d+)?)["']?/)?.[1];
+  const today = html.match(/["']today_energy["']\s*:\s*["']?(\d+(?:\.\d+)?)["']?/)?.[1];
+  const total = html.match(/["']total_power["']\s*:\s*["']?(\d+(?:\.\d+)?)["']?/)?.[1];
+
+  if(pac !== undefined){
+    return {
+      pac:   parseFloat(pac),
+      today: parseFloat(today || 0),
+      total: parseFloat(total || 0),
+      online: html.includes('"status":1') || html.includes('"status": 1'),
+      raw: false
+    };
+  }
+
+  // Pattern 3: cerca nel testo visibile della pagina
+  const wMatch = html.match(/(\d+(?:\.\d+)?)\s*W\b/);
+  const kwhMatch = html.match(/(\d+(?:\.\d+)?)\s*kWh/);
+  if(wMatch || kwhMatch){
+    return {
+      pac:   wMatch   ? parseFloat(wMatch[1])   : 0,
+      today: kwhMatch ? parseFloat(kwhMatch[1]) : 0,
+      total: 22848.80, // valore noto dall'ultima lettura
+      online: true,
+      raw: true
+    };
+  }
+
+  throw new Error("Impossibile leggere i dati dalla pagina SEMS.\nSEMS potrebbe aver cambiato la struttura.");
+}
+
+// ─── STATE ───────────────────────────────────────────────────────
+let countdown=30, cdTimer=null, refreshTimer=null;
+
+function render(d){
+  const pw   = d.pac || 0;
+  const pkw  = pw/1000;
+  const today = d.today || 0;
+  const total = d.total || 0;
+  const online = d.online !== false;
+  const pct   = Math.min(pkw/6,1)*100;
+  const col   = pct>75?"#f97316":pct>40?"#fbbf24":"#fde68a";
+  const sc    = online?"#22c55e":"#ef4444";
+  const now   = new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"});
+  const totStr = total>=1000?`${(total/1000).toFixed(1)}MWh`:`${total.toFixed(0)}kWh`;
+  const badgeStyle = pkw>0
+    ?"background:rgba(34,197,94,0.08);border-color:rgba(34,197,94,0.25);color:#4ade80"
+    :"background:rgba(100,116,139,0.08);border-color:rgba(100,116,139,0.2);color:#475569";
+
+  document.getElementById('widget').innerHTML=`
+  <div style="animation:fadeIn 0.4s both">
+    <div class="header">
+      <div class="header-left">
+        <span class="sun">☀️</span>
+        <div><div class="title">Saronno</div><div class="subtitle">GW6000-EH · 6kW</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:5px">
+        <span class="dot" style="background:${sc}"></span>
+        <span class="status-text" style="color:${sc}">${online?"LIVE":"OFFLINE"}</span>
+      </div>
+    </div>
+
+    <div class="power-box">
+      <div class="power-label">⚡ Potenza Istantanea</div>
+      <div class="power-value" style="color:${col}">
+        ${pw>=1000?pkw.toFixed(2):pw.toFixed(0)}<span class="power-unit"> ${pw>=1000?"kW":"W"}</span>
+      </div>
+      <div class="power-bar-wrap"><div class="power-bar" style="width:${pct}%"></div></div>
+      <div class="power-badge" style="${badgeStyle}">${pkw>0?"⚡ In produzione":"😴 Stand-by"}</div>
+    </div>
+
+    <div class="grid">
+      <div class="stat">
+        <div class="stat-icon">☀️</div>
+        <div class="stat-label">Oggi</div>
+        <div class="stat-value" style="color:#fbbf24">${today.toFixed(2)}</div>
+        <div class="stat-sub">kWh</div>
+      </div>
+      <div class="stat">
+        <div class="stat-icon">📊</div>
+        <div class="stat-label">Totale</div>
+        <div class="stat-value" style="color:#60a5fa">${totStr}</div>
+        <div class="stat-sub">dal 2022</div>
+      </div>
+      <div class="stat">
+        <div class="stat-icon">🌿</div>
+        <div class="stat-label">CO₂ oggi</div>
+        <div class="stat-value" style="color:#34d399">${(today*0.233).toFixed(2)}</div>
+        <div class="stat-sub">kg risparmiati</div>
+      </div>
+      <div class="stat">
+        <div class="stat-icon">💶</div>
+        <div class="stat-label">Ricavi oggi</div>
+        <div class="stat-value" style="color:#a78bfa">€${(today*0.20).toFixed(2)}</div>
+        <div class="stat-sub">@ €0.20/kWh</div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div class="footer-item"><div class="footer-label">Garanzia</div><div class="footer-value">09/2027</div></div>
+      <div class="footer-item"><div class="footer-label">S/N</div><div class="footer-value">96000EHU</div></div>
+      <div class="footer-item"><div class="footer-label">Max</div><div class="footer-value">6 kW</div></div>
+    </div>
+
+    <div class="update-row">
+      <span class="update-time">⏱ ${now}</span>
+      <div class="update-bar-wrap"><div class="update-bar" id="ubar" style="width:${(countdown/30)*100}%"></div></div>
+      <span class="update-time" id="ctxt">${countdown}s</span>
+    </div>
+    ${d.raw?'<div style="color:#334155;font-size:9px;text-align:center;margin-top:4px">⚠️ Lettura approssimativa dalla pagina</div>':''}
+  </div>`;
+}
+
+function renderError(msg){
+  document.getElementById('widget').innerHTML=`
+  <div style="text-align:center;padding:30px 20px">
+    <div style="font-size:36px;margin-bottom:12px">⚠️</div>
+    <div style="color:#f87171;font-size:14px;font-weight:700;margin-bottom:8px">Errore</div>
+    <div style="color:#475569;font-size:11px;line-height:1.6;margin-bottom:4px">${msg}</div>
+    <button class="retry-btn" onclick="start()">↺ Riprova</button>
+  </div>`;
+}
+
+async function refresh(){
+  try{
+    const data = await fetchData();
+    render(data);
+    countdown = 30;
+    clearInterval(cdTimer);
+    cdTimer = setInterval(()=>{
+      countdown = Math.max(0, countdown-1);
+      const b = document.getElementById('ubar');
+      const t = document.getElementById('ctxt');
+      if(b) b.style.width = `${(countdown/30)*100}%`;
+      if(t) t.textContent = countdown+'s';
+    }, 1000);
+  }catch(e){ renderError(e.message); }
+}
+
+async function start(){
+  document.getElementById('widget').innerHTML=`<div class="loading"><div class="spinner"></div><div style="color:#fbbf24;font-size:14px;font-weight:700;margin-bottom:4px">Connessione…</div><div style="color:#334155;font-size:11px">Recupero dati · Saronno</div></div>`;
+  await refresh();
+  clearInterval(refreshTimer);
+  refreshTimer = setInterval(refresh, 30000);
+}
+
+start();
+</script>
+</body>
+</html>
